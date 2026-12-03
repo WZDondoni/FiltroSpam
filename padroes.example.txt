@@ -1,0 +1,10 @@
+# ==============================================================================
+# Exemplo de Base de Padroes Regex (renomeie/copie para padroes.txt)
+# ==============================================================================
+# Formato: 1 padrao compativel com VBScript.RegExp por linha (UTF-8 sem BOM),
+# sem ancoras (^ ou $), com pontos literais escapados (\.).
+# Observacao: no arquivo real padroes.txt, deixe apenas os padroes (sem comentarios).
+contato@envios-spam-exemplo\.com
+envio\d+@vps\d+\.dominio-descartavel-exemplo\.com
+promocao\d+@sub[a-z0-9]+\.campanha-exemplo\.online
+@disparo\d+\.lote\d+\.subdominio-descartavel\.digital

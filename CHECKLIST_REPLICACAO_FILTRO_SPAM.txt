@@ -1,0 +1,123 @@
+# ==============================================================================
+# CHECKLIST DE REPLICAÇÃO: SISTEMA AUTÔNOMO DE FILTRO DE SPAM
+# Ambiente: Outlook Classic + VBA + PowerShell 5.1 + OpenRouter IA + Task Scheduler
+# ==============================================================================
+
+[ ] ETAPA 1: ESTRUTURA DE PASTAS E ARQUIVOS
+    [ ] 1.1 Criar o diretório: C:\FiltroSpam
+    [ ] 1.2 Copiar os arquivos deste repositório para C:\FiltroSpam\:
+        - Sincronizar-Spam-IA.ps1
+        - README.txt
+        - CHECKLIST_REPLICACAO_FILTRO_SPAM.txt
+    [ ] 1.3 Criar a base de regras local:
+        - Criar C:\FiltroSpam\padroes.txt vazio (UTF-8 sem BOM) ou baseado em padroes.example.txt
+          (remova as linhas de comentário caso use o arquivo de exemplo)
+    [ ] 1.4 Criar a lista de exceções (recomendado):
+        - Copiar whitelist.example.txt para C:\FiltroSpam\whitelist.txt
+        - Adicionar domínios e e-mails confiáveis (ERPs, bancos, governo, clientes, etc.)
+
+--------------------------------------------------------------------------------
+[ ] ETAPA 2: CONFIGURAÇÃO DE CREDENCIAIS (OPENROUTER API)
+--------------------------------------------------------------------------------
+    [ ] 2.1 Obter a chave de API na consola do OpenRouter (https://openrouter.ai/keys)
+            Recomendação: configure um limite de gastos financeiro na chave.
+    [ ] 2.2 Abrir o Windows PowerShell (Modo Usuário Comum, sem privilégios de Administrador)
+    [ ] 2.3 Gravar a chave de forma persistente no perfil de usuário:
+        [System.Environment]::SetEnvironmentVariable("OPENROUTER_API_KEY", "SUA_CHAVE_AQUI", [System.EnvironmentVariableTarget]::User)
+    [ ] 2.4 Fechar o console e abrir uma nova janela do PowerShell
+    [ ] 2.5 Validar a persistência executando:
+        [System.Environment]::GetEnvironmentVariable("OPENROUTER_API_KEY", "User")
+
+--------------------------------------------------------------------------------
+[ ] ETAPA 3: CONFIGURAÇÃO DO OUTLOOK CLASSIC (MACRO VBA)
+--------------------------------------------------------------------------------
+    [ ] 3.1 Abrir o Outlook Classic (OUTLOOK.EXE)
+    [ ] 3.2 Habilitar Macros:
+        - Acessar Arquivo > Opções > Central de Confiabilidade > Configurações da Central de Confiabilidade...
+        - Em Configurações de Macro, selecionar 'Notificar para todas as macros' (ou 'Habilitar todas as macros')
+    [ ] 3.3 Abrir o editor VBA pressionando Alt + F11
+    [ ] 3.4 Na árvore de pastas à esquerda, abrir o módulo 'ThisOutlookSession'
+    [ ] 3.5 Colar integralmente o código VBA abaixo:
+
+' ====================================================================
+' INÍCIO DO CÓDIGO VBA - COLAR EM ThisOutlookSession
+' ====================================================================
+Private WithEvents InboxItems As Outlook.Items
+
+Private Sub Application_Startup()
+    Set InboxItems = Application.Session.GetDefaultFolder(olFolderInbox).Items
+End Sub
+
+Private Sub InboxItems_ItemAdd(ByVal Item As Object)
+    If TypeOf Item Is MailItem Then
+        Dim regEx As Object
+        Dim isSpam As Boolean
+        Dim fso As Object
+        Dim textStream As Object
+        Dim filePath As String
+        Dim currentPattern As String
+
+        filePath = "C:\FiltroSpam\padroes.txt"
+
+        Set regEx = CreateObject("VBScript.RegExp")
+        regEx.IgnoreCase = True
+        isSpam = False
+
+        Set fso = CreateObject("Scripting.FileSystemObject")
+
+        If fso.FileExists(filePath) Then
+            Set textStream = fso.OpenTextFile(filePath, 1) ' 1 = Modo Leitura
+
+            Do Until textStream.AtEndOfStream
+                currentPattern = Trim(textStream.ReadLine)
+
+                If currentPattern <> "" Then
+                    regEx.Pattern = currentPattern
+                    If regEx.Test(Item.SenderEmailAddress) Then
+                        isSpam = True
+                        Exit Do
+                    End If
+                End If
+            Loop
+            textStream.Close
+        End If
+
+        If isSpam Then
+            Dim junkFolder As Outlook.Folder
+            Set junkFolder = Application.Session.GetDefaultFolder(olFolderJunk)
+            Item.Move junkFolder
+        End If
+    End If
+End Sub
+' ====================================================================
+' FIM DO CÓDIGO VBA
+' ====================================================================
+
+    [ ] 3.6 Salvar o projeto VBA (Ctrl + S) e fechar o editor
+
+--------------------------------------------------------------------------------
+[ ] ETAPA 4: TESTE DE VALIDAÇÃO MANUAL (DRY-RUN E EXECUÇÃO REAL)
+--------------------------------------------------------------------------------
+    [ ] 4.1 Certificar-se de que o Outlook Classic está aberto normalmente
+    [ ] 4.2 No PowerShell (Modo Usuário Comum), simular primeiro sem gravar em padroes.txt:
+        cd C:\FiltroSpam
+        .\Sincronizar-Spam-IA.ps1 -DryRun -Verbose
+    [ ] 4.3 Revisar os padrões sugeridos no resumo e adicionar eventuais domínios legítimos em whitelist.txt
+    [ ] 4.4 Executar a sincronização real:
+        .\Sincronizar-Spam-IA.ps1
+    [ ] 4.5 Validar que o retorno confirmou a atualização sem erros
+
+--------------------------------------------------------------------------------
+[ ] ETAPA 5: AGENDAMENTO AUTOMÁTICO (WINDOWS TASK SCHEDULER)
+--------------------------------------------------------------------------------
+    [ ] 5.1 No PowerShell (Modo Usuário Comum), executar o comando de registro da tarefa:
+        $acao = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\FiltroSpam\Sincronizar-Spam-IA.ps1"
+        $gatilho = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Friday -At 18:00
+        $config = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+        Register-ScheduledTask -TaskName "SincronizarSpamOutlookIA" -Action $acao -Trigger $gatilho -Settings $config -Description "Varre o Lixo Eletronico do Outlook Classic semanalmente e consolida padroes regex via IA."
+    [ ] 5.2 Testar o disparo da tarefa:
+        Start-ScheduledTask -TaskName "SincronizarSpamOutlookIA"
+    [ ] 5.3 Validar a execução após 6 segundos:
+        Start-Sleep -Seconds 6
+        Get-ScheduledTask -TaskName "SincronizarSpamOutlookIA" | Get-ScheduledTaskInfo
+    [ ] 5.4 Confirmar se 'LastTaskResult' retornou 0 (Sucesso total)

@@ -1,0 +1,16 @@
+# ==============================================================================
+# Whitelist do Sistema de Filtro de Spam (copie para C:\FiltroSpam\whitelist.txt)
+# ==============================================================================
+# Adicione 1 entrada por linha (linhas vazias e comentarios com # sao ignorados):
+#   - Dominio inteiro (inclui subdominios): exemplo.com.br  ou  @exemplo.com.br
+#   - E-mail especifico:                    contato@exemplo.com.br
+#
+# E-mails e dominios listados aqui:
+#   1) Nunca sao enviados para a IA nem geram regras locais.
+#   2) Bloqueiam automaticamente qualquer regex gerada que colida com eles.
+# ==============================================================================
+
+# --- Exemplos (substitua pelos dominios/remetentes confiaveis da sua rotina) ---
+# meu-erp-exemplo.com.br
+# meu-banco-exemplo.com.br
+# financeiro@fornecedor-confiavel.com.br

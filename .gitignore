@@ -1,0 +1,12 @@
+# Arquivos de dados locais (contem remetentes reais e servicos internos)
+padroes.txt
+padroes.backup-*.txt
+whitelist.txt
+
+# Logs, backups e segredos locais
+*.log
+*.bak
+.env
+.env.*
+Thumbs.db
+desktop.ini
